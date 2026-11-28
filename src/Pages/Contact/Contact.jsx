@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
 import { motion } from 'framer-motion';
 import { HiOutlineMailOpen } from 'react-icons/hi';
+import { FaCopy, FaCheck, FaEnvelope } from 'react-icons/fa';
 import { useToast } from '../../Context/ToastContext';
 import PageSeo from '../../Components/PageSeo/PageSeo';
 
@@ -10,7 +11,24 @@ const API = import.meta.env.VITE_API_URL;
 const Contact = () => {
     const form = useRef();
     const [loading, setLoading] = useState(false);
+    const [email, setEmail] = useState('');
+    const [copied, setCopied] = useState(false);
     const { showSuccess, showError } = useToast();
+
+    useEffect(() => {
+        fetch(`${API}/profile`)
+            .then(r => r.json())
+            .then(d => { if (d?.email) setEmail(d.email); })
+            .catch(() => { });
+    }, []);
+
+    const handleCopyEmail = () => {
+        if (!email) return;
+        navigator.clipboard.writeText(email);
+        setCopied(true);
+        showSuccess('Email copied to clipboard');
+        setTimeout(() => setCopied(false), 2000);
+    };
 
     const sendEmail = async (e) => {
         e.preventDefault();
@@ -74,9 +92,21 @@ const Contact = () => {
                         </span>
                         <h3 className="text-xl font-semibold opacity-90">Get in touch</h3>
                     </div>
-                    <p className="text-secondary-content/70 mb-8 leading-relaxed">
+                    <p className="text-secondary-content/70 mb-6 leading-relaxed">
                         I'm always open to discussing new projects, creative ideas or opportunities to be part of your visions.
                     </p>
+
+                    {email && (
+                        <button
+                            type="button"
+                            onClick={handleCopyEmail}
+                            className="inline-flex items-center gap-2.5 w-fit px-4 py-2.5 mb-6 rounded-2xl bg-base-100 border border-white/10 hover:border-primary/40 text-sm transition-all"
+                        >
+                            <FaEnvelope className="text-primary" />
+                            <span className="font-medium">{email}</span>
+                            {copied ? <FaCheck className="text-emerald-400" size={13} /> : <FaCopy className="opacity-60" size={13} />}
+                        </button>
+                    )}
 
                     <motion.div
                         animate={{ y: [0, -10, 0] }}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { MdAdd, MdEdit, MdDelete, MdClose, MdSchool } from 'react-icons/md';
+import { MdAdd, MdEdit, MdDelete, MdClose, MdSchool, MdSearch } from 'react-icons/md';
 import { confirmDelete } from '../../utils/confirm';
+import { useToast } from '../../Context/ToastContext';
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -13,7 +14,9 @@ const AdminEducation = () => {
     const [showModal, setShowModal] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [search, setSearch] = useState('');
 
+    const { showSuccess, showError } = useToast();
     const token = localStorage.getItem('admin_token');
     const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
@@ -24,6 +27,11 @@ const AdminEducation = () => {
     };
 
     useEffect(() => { fetchRecords(); }, []);
+
+    const filtered = records.filter(r =>
+        r.institution.toLowerCase().includes(search.toLowerCase()) ||
+        r.degree.toLowerCase().includes(search.toLowerCase())
+    );
 
     const openAdd = () => { setForm(emptyForm); setEditId(null); setError(''); setShowModal(true); };
     const openEdit = (r) => {
@@ -42,8 +50,10 @@ const AdminEducation = () => {
             if (!res.ok) throw new Error(data.message);
             setShowModal(false);
             fetchRecords();
+            showSuccess(editId ? 'Record updated' : 'Record added');
         } catch (err) {
             setError(err.message);
+            showError(err.message);
         } finally {
             setSaving(false);
         }
@@ -54,6 +64,7 @@ const AdminEducation = () => {
         if (!result.isConfirmed) return;
         await fetch(`${API}/education/${id}`, { method: 'DELETE', headers: authHeaders });
         fetchRecords();
+        showSuccess('Record deleted');
     };
 
     const field = (label, key, required = false, type = 'text') => (
@@ -72,7 +83,9 @@ const AdminEducation = () => {
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-2xl font-bold text-white">Education</h2>
-                    <p className="text-gray-400 text-sm mt-0.5">{records.length} records</p>
+                    <p className="text-gray-400 text-sm mt-0.5">
+                        {search ? `${filtered.length} of ${records.length} records` : `${records.length} records`}
+                    </p>
                 </div>
                 <button onClick={openAdd}
                     className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-all">
@@ -80,8 +93,20 @@ const AdminEducation = () => {
                 </button>
             </div>
 
+            {/* Search */}
+            <div className="relative">
+                <MdSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                <input
+                    type="text"
+                    placeholder="Search by institution or degree..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="w-full bg-gray-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-emerald-500/50 transition-all"
+                />
+            </div>
+
             <div className="space-y-3">
-                {records.map(r => (
+                {filtered.map(r => (
                     <div key={r._id} className="bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5 flex items-start gap-4">
                         {r.logo
                             ? <img src={r.logo} alt={r.institution} className="w-12 h-12 rounded-xl object-contain bg-white/5 p-1 shrink-0" />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router';
-import { FiGithub, FiExternalLink, FiArrowLeft, FiLayers, FiAlertCircle, FiCheckCircle, FiClock } from 'react-icons/fi';
+import { FiGithub, FiExternalLink, FiArrowLeft, FiLayers, FiAlertCircle, FiCheckCircle, FiClock, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { AiFillRocket } from 'react-icons/ai';
 import PageSeo from '../../Components/PageSeo/PageSeo';
 
@@ -10,11 +10,24 @@ const ProjectDetails = () => {
     const { id } = useParams();
     const [project, setProject] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [activeImgIdx, setActiveImgIdx] = useState(0);
 
     useEffect(() => {
+        setActiveImgIdx(0);
         fetch(`${API}/projects/${id}`)
             .then(r => r.json())
-            .then(data => setProject(data._id ? data : null))
+            .then(data => {
+                if (data._id) {
+                    setProject(data);
+                    fetch(`${API}/analytics/track`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ page: `Project: ${data.title}` }),
+                    }).catch(() => { });
+                } else {
+                    setProject(null);
+                }
+            })
             .catch(() => setProject(null))
             .finally(() => setLoading(false));
     }, [id]);
@@ -50,10 +63,59 @@ const ProjectDetails = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
                     {/* Left — main content */}
                     <div className="lg:col-span-2 space-y-8">
-                        {/* Image */}
-                        <div className="rounded-[2.5rem] overflow-hidden shadow-2xl border border-base-300">
-                            <img src={project.imageURL} alt={project.title} className="w-full h-auto object-cover" />
-                        </div>
+                        {/* Image / Multi-Image Gallery */}
+                        {(() => {
+                            const images = [project.imageURL, ...(project.gallery || [])].filter(Boolean);
+                            const currentImg = images[activeImgIdx] || project.imageURL;
+                            return (
+                                <div className="space-y-3">
+                                    <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border border-base-300 bg-base-200/40">
+                                        <img src={currentImg} alt={project.title} className="w-full h-auto max-h-[520px] object-cover" />
+                                        {images.length > 1 && (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveImgIdx(i => (i - 1 + images.length) % images.length)}
+                                                    className="absolute left-3 top-1/2 -translate-y-1/2 btn btn-circle btn-sm bg-black/60 hover:bg-black/80 border-white/10 text-white"
+                                                    aria-label="Previous image"
+                                                >
+                                                    <FiChevronLeft size={18} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveImgIdx(i => (i + 1) % images.length)}
+                                                    className="absolute right-3 top-1/2 -translate-y-1/2 btn btn-circle btn-sm bg-black/60 hover:bg-black/80 border-white/10 text-white"
+                                                    aria-label="Next image"
+                                                >
+                                                    <FiChevronRight size={18} />
+                                                </button>
+                                                <span className="absolute bottom-3 right-4 px-2.5 py-1 rounded-full bg-black/65 text-white text-xs font-semibold">
+                                                    {activeImgIdx + 1} / {images.length}
+                                                </span>
+                                            </>
+                                        )}
+                                    </div>
+                                    {images.length > 1 && (
+                                        <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                                            {images.map((img, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => setActiveImgIdx(idx)}
+                                                    className={`shrink-0 w-24 h-16 rounded-xl overflow-hidden border-2 transition-all ${
+                                                        activeImgIdx === idx
+                                                            ? 'border-primary scale-[1.02]'
+                                                            : 'border-base-300 opacity-60 hover:opacity-100'
+                                                    }`}
+                                                >
+                                                    <img src={img} alt={`${project.title}-${idx + 1}`} className="w-full h-full object-cover" />
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })()}
 
                         {/* Title + Description */}
                         <div>

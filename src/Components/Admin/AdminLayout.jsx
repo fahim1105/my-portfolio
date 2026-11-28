@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useState, useEffect } from 'react';
 import {
-    MdDashboard, MdWork, MdSchool, MdShare, MdLogout, MdMenu, MdClose, MdWorkspacePremium, MdPerson, MdInbox, MdLanguage, MdLock
+    MdDashboard, MdWork, MdSchool, MdShare, MdLogout, MdMenu, MdClose, MdWorkspacePremium, MdPerson, MdInbox, MdLanguage, MdLock, MdBolt
 } from 'react-icons/md';
 
 const navItems = [
@@ -49,7 +49,7 @@ const AdminLayout = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-950 text-white flex">
+        <div className="h-screen overflow-hidden bg-gray-950 text-white flex">
             {/* Mobile overlay */}
             {sidebarOpen && (
                 <div
@@ -60,17 +60,17 @@ const AdminLayout = () => {
 
             {/* Sidebar */}
             <aside
-                className={`fixed lg:static inset-y-0 left-0 z-30 w-64 bg-gray-900/80 backdrop-blur-xl border-r border-white/10 flex flex-col transition-transform duration-300
+                className={`fixed lg:static inset-y-0 left-0 z-30 w-64 h-full shrink-0 bg-gray-900/80 backdrop-blur-xl border-r border-white/10 flex flex-col transition-transform duration-300
                     ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
             >
                 {/* Logo */}
-                <div className="p-6 border-b border-white/10">
-                    <h1 className="text-xl font-bold text-emerald-400 tracking-wide">⚡ Admin Panel</h1>
+                <div className="p-6 border-b border-white/10 shrink-0">
+                    <h1 className="text-xl font-bold text-emerald-400 tracking-wide flex items-center gap-2"><MdBolt size={22} /> Admin Panel</h1>
                     <p className="text-xs text-gray-400 mt-1">Portfolio Manager</p>
                 </div>
 
                 {/* Nav */}
-                <nav className="flex-1 p-4 space-y-1">
+                <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
                     {navItems.map(({ to, label, icon }) => (
                         <NavLink
                             key={to}
@@ -108,9 +108,9 @@ const AdminLayout = () => {
             </aside>
 
             {/* Main content */}
-            <div className="flex-1 flex flex-col min-w-0">
+            <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
                 {/* Top bar */}
-                <header className="h-16 bg-gray-900/60 backdrop-blur-xl border-b border-white/10 flex items-center px-6 gap-4 sticky top-0 z-10">
+                <header className="h-16 shrink-0 bg-gray-900/60 backdrop-blur-xl border-b border-white/10 flex items-center px-6 gap-4 z-10">
                     <button
                         className="lg:hidden text-gray-400 hover:text-white"
                         onClick={() => setSidebarOpen(true)}
@@ -121,7 +121,7 @@ const AdminLayout = () => {
                 </header>
 
                 {/* Page content */}
-                <main className="flex-1 p-6 overflow-auto">
+                <main className="flex-1 p-6 overflow-y-auto">
                     <Outlet />
                 </main>
             </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { MdAdd, MdEdit, MdDelete, MdClose, MdImage, MdDragIndicator } from 'react-icons/md';
+import { MdAdd, MdEdit, MdDelete, MdClose, MdImage, MdDragIndicator, MdSearch } from 'react-icons/md';
 import { confirmDelete } from '../../utils/confirm';
+import { useToast } from '../../Context/ToastContext';
 import {
     DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors
 } from '@dnd-kit/core';
@@ -32,46 +33,39 @@ const SortableCard = ({ c, onEdit, onDelete }) => {
 
     return (
         <div ref={setNodeRef} style={style}
-            className="bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden hover:border-emerald-500/30 transition-all duration-300 group">
-            <div className="relative w-full bg-gray-800/80" style={{ aspectRatio: '5 / 4' }}>
+            className="bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden">
+            <div className="relative h-44 bg-gray-800/80">
                 {c.imageURL ? (
                     <img src={c.imageURL} alt={c.title} className="w-full h-full object-contain p-3" />
                 ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-gray-600">
-                        <MdImage size={48} />
+                        <MdImage size={40} />
                         <span className="text-xs">No image</span>
                     </div>
                 )}
                 <div {...attributes} {...listeners}
-                    className="absolute top-2 right-2 p-1.5 bg-black/50 hover:bg-black/70 rounded-lg cursor-grab active:cursor-grabbing text-gray-300 transition-all"
+                    className="absolute top-2 right-2 p-1.5 bg-black/50 hover:bg-black/70 rounded-lg cursor-grab active:cursor-grabbing text-gray-300 touch-none transition-colors"
                     title="Drag to reorder">
                     <MdDragIndicator size={18} />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-gray-900/40 pointer-events-none" />
             </div>
             <div className="p-4 border-t border-white/5">
-                <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                        <h3 className="text-white font-semibold text-sm leading-snug truncate">{c.title}</h3>
-                        <span className="inline-block mt-1 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                            {c.issuer}
-                        </span>
-                        {c.description && (
-                            <p className="text-gray-500 text-xs mt-2 line-clamp-2 leading-relaxed">{c.description}</p>
-                        )}
-                    </div>
-                    <div className="flex gap-1.5 shrink-0 mt-0.5">
-                        <button onClick={() => onEdit(c)}
-                            className="p-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 transition-all"
-                            title="Edit">
-                            <MdEdit size={15} />
-                        </button>
-                        <button onClick={() => onDelete(c._id, c.title)}
-                            className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-all"
-                            title="Delete">
-                            <MdDelete size={15} />
-                        </button>
-                    </div>
+                <h3 className="text-white font-semibold text-sm leading-snug truncate">{c.title}</h3>
+                <span className="inline-block mt-1.5 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                    {c.issuer}
+                </span>
+                {c.description && (
+                    <p className="text-gray-400 text-xs mt-2 line-clamp-2 leading-relaxed">{c.description}</p>
+                )}
+                <div className="flex gap-2 mt-4">
+                    <button onClick={() => onEdit(c)}
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 py-2 rounded-xl text-xs font-medium transition-all">
+                        <MdEdit size={15} /> Edit
+                    </button>
+                    <button onClick={() => onDelete(c._id, c.title)}
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 py-2 rounded-xl text-xs font-medium transition-all">
+                        <MdDelete size={15} /> Delete
+                    </button>
                 </div>
             </div>
         </div>
@@ -86,13 +80,15 @@ const AdminCertificates = () => {
     const [uploading, setUploading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [search, setSearch] = useState('');
 
+    const { showSuccess, showError } = useToast();
     const token = localStorage.getItem('admin_token');
     const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
     const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 3 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } })
     );
 
     const fetchCerts = async () => {
@@ -102,6 +98,11 @@ const AdminCertificates = () => {
     };
 
     useEffect(() => { fetchCerts(); }, []);
+
+    const filtered = certs.filter(c =>
+        c.title.toLowerCase().includes(search.toLowerCase()) ||
+        c.issuer.toLowerCase().includes(search.toLowerCase())
+    );
 
     const uploadImage = async (file) => {
         setUploading(true);
@@ -142,8 +143,10 @@ const AdminCertificates = () => {
             if (!res.ok) throw new Error(data.message);
             setShowModal(false);
             fetchCerts();
+            showSuccess(editId ? 'Certificate updated' : 'Certificate added');
         } catch (err) {
             setError(err.message);
+            showError(err.message);
         } finally {
             setSaving(false);
         }
@@ -154,6 +157,7 @@ const AdminCertificates = () => {
         if (!result.isConfirmed) return;
         await fetch(`${API}/certificates/${id}`, { method: 'DELETE', headers: authHeaders });
         fetchCerts();
+        showSuccess('Certificate deleted');
     };
 
     const handleDragEnd = async (event) => {
@@ -174,11 +178,13 @@ const AdminCertificates = () => {
     };
 
     return (
-        <div className="max-w-5xl mx-auto space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6">
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-2xl font-bold text-white">Certificates</h2>
-                    <p className="text-gray-400 text-sm mt-0.5">{certs.length} total</p>
+                    <p className="text-gray-400 text-sm mt-0.5">
+                        {search ? `${filtered.length} of ${certs.length} total` : `${certs.length} total`}
+                    </p>
                 </div>
                 <button onClick={openAdd}
                     className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-all">
@@ -186,10 +192,22 @@ const AdminCertificates = () => {
                 </button>
             </div>
 
+            {/* Search */}
+            <div className="relative">
+                <MdSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                <input
+                    type="text"
+                    placeholder="Search by title or issuer..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="w-full bg-gray-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-emerald-500/50 transition-all"
+                />
+            </div>
+
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                <SortableContext items={certs.map(c => c._id)} strategy={rectSortingStrategy}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {certs.map(c => (
+                <SortableContext items={filtered.map(c => c._id)} strategy={rectSortingStrategy}>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        {filtered.map(c => (
                             <SortableCard key={c._id} c={c} onEdit={openEdit} onDelete={handleDelete} />
                         ))}
                     </div>

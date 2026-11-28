@@ -1,29 +1,82 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FaLinkedinIn, FaGithub, FaDownload, FaPhoneAlt, FaFacebook } from 'react-icons/fa';
+import {
+    FaLinkedinIn, FaGithub, FaDownload, FaPhoneAlt, FaFacebook,
+    FaFacebookF, FaTwitter, FaInstagram, FaYoutube, FaTelegram,
+    FaDiscord, FaDev, FaMedium, FaStackOverflow, FaWhatsapp, FaLink,
+    FaEnvelope, FaCopy, FaCheck
+} from 'react-icons/fa';
 import { GrInstagram } from 'react-icons/gr';
 import { Link } from 'react-router';
 import { Typewriter } from 'react-simple-typewriter';
+import { useToast } from '../../Context/ToastContext';
 
 const API = import.meta.env.VITE_API_URL;
 
+const SOCIAL_ICON_MAP = {
+    FaGithub: <FaGithub />,
+    FaLinkedinIn: <FaLinkedinIn />,
+    FaFacebookF: <FaFacebookF />,
+    FaTwitter: <FaTwitter />,
+    FaInstagram: <FaInstagram />,
+    FaYoutube: <FaYoutube />,
+    FaTelegram: <FaTelegram />,
+    FaDiscord: <FaDiscord />,
+    FaDev: <FaDev />,
+    FaMedium: <FaMedium />,
+    FaStackOverflow: <FaStackOverflow />,
+    FaWhatsapp: <FaWhatsapp />,
+};
+
+const DEFAULT_IMAGE = 'https://i.ibb.co.com/99WGTgKm/241d449b744ebd4910d1ecfdbde1a1be.jpg';
+const DEFAULT_WORDS = ['Junior Web Developer', 'Frontend Developer', 'MERN Stack Developer'];
+
 const HeroCard = ({ cvUrl: cvUrlProp }) => {
     const [cvUrl, setCvUrl] = useState(cvUrlProp || '');
+    const [profileData, setProfileData] = useState(null);
+    const [socials, setSocials] = useState([]);
+    const [copied, setCopied] = useState(false);
+    const { showSuccess } = useToast();
 
-    // Only fetch if parent didn't pass cvUrl down
     useEffect(() => {
-        if (cvUrlProp) return;
         fetch(`${API}/profile`)
             .then(r => r.json())
-            .then(d => { if (d?.cvUrl) setCvUrl(d.cvUrl); })
+            .then(d => {
+                if (d && d._id) {
+                    setProfileData(d);
+                    if (!cvUrlProp && d.cvUrl) setCvUrl(d.cvUrl);
+                }
+            })
+            .catch(() => { });
+
+        fetch(`${API}/socials`)
+            .then(r => r.json())
+            .then(d => { if (Array.isArray(d)) setSocials(d); })
             .catch(() => { });
     }, [cvUrlProp]);
+
+    const heroName = profileData?.name || 'Asif Al Fattha Fahim';
+    const heroImage = profileData?.heroImage || DEFAULT_IMAGE;
+    const heroWords = profileData?.typewriterWords?.length > 0
+        ? profileData.typewriterWords
+        : DEFAULT_WORDS;
+    const isAvailable = profileData?.availableForWork ?? true;
+    const availabilityText = profileData?.availabilityText || 'Available for Hire';
+    const contactEmail = profileData?.email || '';
+
+    const handleCopyEmail = () => {
+        if (!contactEmail) return;
+        navigator.clipboard.writeText(contactEmail);
+        setCopied(true);
+        showSuccess('Email copied to clipboard');
+        setTimeout(() => setCopied(false), 2000);
+    };
 
     const handleDownload = () => {
         if (!cvUrl) return;
         const a = document.createElement('a');
         a.href = cvUrl;
-        a.download = 'Asif_Al_Fattha_Fahim_CV.pdf';
+        a.download = `${heroName.replace(/\s+/g, '_')}_CV.pdf`;
         a.target = '_blank';
         a.rel = 'noreferrer';
         a.click();
@@ -46,7 +99,7 @@ const HeroCard = ({ cvUrl: cvUrlProp }) => {
                     left: 0;
                     width: 100%;
                     height: 100%;
-                    background: url("https://i.ibb.co.com/99WGTgKm/241d449b744ebd4910d1ecfdbde1a1be.jpg");
+                    background: url("${heroImage}");
                     background-size: cover;
                     background-position: center;
                     z-index: 1;
@@ -107,17 +160,14 @@ const HeroCard = ({ cvUrl: cvUrlProp }) => {
 
                 {/* --- Top Image Section --- */}
                 <div className="premium-glitch w-full overflow-hidden transition-all duration-500 h-[420px] md:h-[550px] lg:h-[500px]">
-                    
-                    {/* Removed Scanline for a cleaner look */}
-
                     {/* Glitch Layers */}
                     <div className="glitch-layer"></div>
                     <div className="glitch-layer"></div>
-                    
+
                     {/* Main Image */}
                     <img
-                        src="https://i.ibb.co.com/99WGTgKm/241d449b744ebd4910d1ecfdbde1a1be.jpg"
-                        alt="Asif"
+                        src={heroImage}
+                        alt={heroName}
                         className="main-img"
                     />
 
@@ -126,13 +176,24 @@ const HeroCard = ({ cvUrl: cvUrlProp }) => {
 
                 {/* --- Content Area --- */}
                 <div className="relative -mt-16 pt-20 bg-primary-content text-center px-6 z-10 flex-grow">
+                    {isAvailable && (
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[10px] font-bold uppercase tracking-widest mb-3">
+                            <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                            </span>
+                            {availabilityText}
+                        </div>
+                    )}
+
                     <h1 className="text-2xl md:text-3xl lg:text-3xl font-bold tracking-tight text-secondary-content mb-2">
-                        Asif Al Fattha Fahim
+                        {heroName}
                     </h1>
 
-                    <div className="flex justify-center items-center mb-6 lg:mb-8 h-6 text-primary font-mono text-xs md:text-sm lg:text-sm tracking-[3px] uppercase font-bold">
+                    <div className="flex justify-center items-center mb-5 lg:mb-6 h-6 text-primary font-mono text-xs md:text-sm lg:text-sm tracking-[3px] uppercase font-bold">
                         <Typewriter
-                            words={['Junior Web Developer', 'Frontend Developer', 'MERN Stack Developer']}
+                            key={heroWords.join(',')}
+                            words={heroWords}
                             loop={0}
                             cursor
                             cursorStyle='_'
@@ -143,12 +204,36 @@ const HeroCard = ({ cvUrl: cvUrlProp }) => {
                     </div>
 
                     {/* Social Icons */}
-                    <div className="flex justify-center gap-5 text-secondary-content text-lg md:text-xl mb-8 lg:mb-10">
-                        <a href="https://www.linkedin.com/in/aaff115/" target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300"><FaLinkedinIn /></a>
-                        <a href="https://github.com/fahim1105" target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300"><FaGithub /></a>
-                        <a href="https://www.instagram.com/aaff.115" target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300"><GrInstagram /></a>
-                        <a href="https://www.facebook.com/aaff.115" target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300"><FaFacebook /></a>
+                    <div className="flex justify-center gap-5 text-secondary-content text-lg md:text-xl mb-5">
+                        {socials.length > 0 ? socials.map(s => (
+                            <a key={s._id} href={s.url} target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300" title={s.platform}>
+                                {SOCIAL_ICON_MAP[s.icon] || <FaLink />}
+                            </a>
+                        )) : (
+                            <>
+                                <a href="https://www.linkedin.com/in/aaff115/" target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300"><FaLinkedinIn /></a>
+                                <a href="https://github.com/fahim1105" target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300"><FaGithub /></a>
+                                <a href="https://www.instagram.com/aaff.115" target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300"><GrInstagram /></a>
+                                <a href="https://www.facebook.com/aaff.115" target="_blank" rel="noreferrer" className="hover:text-green-500 transition-colors duration-300"><FaFacebook /></a>
+                            </>
+                        )}
                     </div>
+
+                    {/* Copy Email Button */}
+                    {contactEmail && (
+                        <div className="mb-6">
+                            <button
+                                type="button"
+                                onClick={handleCopyEmail}
+                                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-secondary-content/80 hover:text-primary transition-all"
+                                title="Copy email address"
+                            >
+                                <FaEnvelope className="text-primary" size={12} />
+                                <span className="truncate max-w-[190px]">{contactEmail}</span>
+                                {copied ? <FaCheck className="text-emerald-400" size={11} /> : <FaCopy className="opacity-60" size={11} />}
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* --- Bottom Buttons --- */}
@@ -166,7 +251,8 @@ const HeroCard = ({ cvUrl: cvUrlProp }) => {
                     </Link>
                 </div>
 
-                <div className="absolute top-0 left-0 w-[1px] h-full bg-white/5 hidden lg:block"></div>            </motion.div>
+                <div className="absolute top-0 left-0 w-[1px] h-full bg-white/5 hidden lg:block"></div>
+            </motion.div>
         </div>
     );
 };

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MdSave, MdLanguage } from 'react-icons/md';
+import { useToast } from '../../Context/ToastContext';
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -16,8 +17,8 @@ const AdminSeo = () => {
     const [seoData, setSeoData] = useState({});
     const [activePage, setActivePage] = useState('home');
     const [saving, setSaving] = useState(false);
-    const [saved, setSaved] = useState(false);
 
+    const { showSuccess, showError } = useToast();
     const token = localStorage.getItem('admin_token');
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
@@ -44,13 +45,18 @@ const AdminSeo = () => {
 
     const save = async () => {
         setSaving(true);
-        await fetch(`${API}/seo/${activePage}`, {
-            method: 'PUT', headers,
-            body: JSON.stringify(current),
-        });
-        setSaving(false);
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2500);
+        try {
+            const res = await fetch(`${API}/seo/${activePage}`, {
+                method: 'PUT', headers,
+                body: JSON.stringify(current),
+            });
+            if (!res.ok) throw new Error('Failed to save SEO settings');
+            showSuccess('SEO settings saved');
+        } catch (err) {
+            showError(err.message || 'Failed to save SEO settings');
+        } finally {
+            setSaving(false);
+        }
     };
 
     const inputCls = "w-full bg-gray-800 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 transition-all";
@@ -65,7 +71,7 @@ const AdminSeo = () => {
                 <button onClick={save} disabled={saving}
                     className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all">
                     <MdSave size={18} />
-                    {saving ? 'Saving...' : saved ? '✓ Saved' : 'Save'}
+                    {saving ? 'Saving...' : 'Save'}
                 </button>
             </div>
 

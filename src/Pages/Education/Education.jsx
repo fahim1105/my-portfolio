@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { HiAcademicCap } from 'react-icons/hi';
 import { FaCertificate } from 'react-icons/fa';
+import { MdClose, MdZoomIn } from 'react-icons/md';
 import { EducationCardSkeleton, CertificateSkeleton } from '../../Components/Skeleton/Skeleton';
 import PageSeo from '../../Components/PageSeo/PageSeo';
 
@@ -19,6 +20,15 @@ const Education = () => {
     const [educationData, setEducationData] = useState([]);
     const [certificatesData, setCertificatesData] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [selectedCert, setSelectedCert] = useState(null);
+
+    useEffect(() => {
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setSelectedCert(null);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
 
     useEffect(() => {
         Promise.all([
@@ -84,13 +94,11 @@ const Education = () => {
                                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                                         <div className="flex items-center gap-4">
                                             {edu.logo && (
-                                                <motion.div
-                                                    whileHover={{ rotate: 360 }}
-                                                    transition={{ duration: 0.6 }}
-                                                    className="w-16 h-16 rounded-xl bg-white p-2 flex items-center justify-center overflow-hidden"
+                                                <div
+                                                    className="w-16 h-16 rounded-xl bg-white p-2 flex items-center justify-center overflow-hidden shrink-0"
                                                 >
                                                     <img src={edu.logo} alt={edu.institution} className="w-full h-full object-contain" />
-                                                </motion.div>
+                                                </div>
                                             )}
                                             <div>
                                                 <h3 className="text-xl md:text-2xl font-bold text-secondary-content">{edu.institution}</h3>
@@ -156,8 +164,16 @@ const Education = () => {
                                     <h3 className="text-xl md:text-2xl font-bold text-secondary-content text-center mb-4">{cert.title}</h3>
                                     <p className="text-sm text-secondary-content/70 text-center leading-relaxed mb-6">{cert.description}</p>
                                     {cert.imageURL && (
-                                        <div className="rounded-xl overflow-hidden bg-base-300 flex items-center justify-center p-4">
-                                            <img src={cert.imageURL} alt={cert.title} className="w-full h-auto object-contain" />
+                                        <div
+                                            onClick={() => setSelectedCert(cert)}
+                                            className="relative group rounded-xl overflow-hidden bg-base-300 flex items-center justify-center p-4 cursor-zoom-in"
+                                        >
+                                            <img src={cert.imageURL} alt={cert.title} className="w-full h-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]" />
+                                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                                                <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 text-white px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                                                    <MdZoomIn size={16} /> View Full Size
+                                                </span>
+                                            </div>
                                         </div>
                                     )}
                                     <div className="mt-6 text-center">
@@ -171,6 +187,49 @@ const Education = () => {
                     ))}
                 </div>
             </div>
+
+            {/* Certificate Lightbox Modal */}
+            <AnimatePresence>
+                {selectedCert && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setSelectedCert(null)}
+                        className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.92, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.92, opacity: 0 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="relative max-w-4xl w-full bg-base-200 border border-white/10 rounded-3xl p-4 md:p-6 shadow-2xl space-y-4"
+                        >
+                            <div className="flex items-start justify-between gap-4">
+                                <div>
+                                    <h3 className="text-lg md:text-xl font-bold text-secondary-content">{selectedCert.title}</h3>
+                                    <p className="text-xs text-primary font-semibold mt-0.5">{selectedCert.issuer}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedCert(null)}
+                                    className="btn btn-ghost btn-circle btn-sm text-base-content/70 hover:text-white"
+                                    aria-label="Close modal"
+                                >
+                                    <MdClose size={22} />
+                                </button>
+                            </div>
+                            <div className="rounded-2xl bg-base-300/60 p-2 flex items-center justify-center overflow-hidden">
+                                <img
+                                    src={selectedCert.imageURL}
+                                    alt={selectedCert.title}
+                                    className="max-h-[75vh] w-auto object-contain rounded-xl"
+                                />
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </section>
     );
 };

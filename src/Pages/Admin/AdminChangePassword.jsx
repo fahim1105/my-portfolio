@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MdLock, MdVisibility, MdVisibilityOff } from 'react-icons/md';
+import { useToast } from '../../Context/ToastContext';
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -29,8 +30,8 @@ const AdminChangePassword = () => {
     const [show, setShow] = useState({ currentPassword: false, newPassword: false, confirmPassword: false });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
 
+    const { showSuccess, showError } = useToast();
     const token = localStorage.getItem('admin_token');
     const handleChange = (e) => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
     const toggleShow = (field) => setShow(s => ({ ...s, [field]: !s[field] }));
@@ -38,7 +39,6 @@ const AdminChangePassword = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
-        setSuccess('');
         if (form.newPassword !== form.confirmPassword) return setError('New passwords do not match');
         if (form.newPassword.length < 6) return setError('New password must be at least 6 characters');
         setLoading(true);
@@ -50,10 +50,11 @@ const AdminChangePassword = () => {
             });
             const data = await res.json();
             if (!res.ok) return setError(data.message || 'Failed to update password');
-            setSuccess('Password updated successfully');
+            showSuccess('Password updated successfully');
             setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
         } catch {
             setError('Server error. Try again.');
+            showError('Server error. Try again.');
         } finally {
             setLoading(false);
         }
@@ -79,7 +80,6 @@ const AdminChangePassword = () => {
                     onChange={handleChange} placeholder="Repeat new password"
                     show={show.confirmPassword} onToggle={() => toggleShow('confirmPassword')} />
                 {error && <p className="text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">{error}</p>}
-                {success && <p className="text-emerald-400 text-sm bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3">{success}</p>}
                 <button type="submit" disabled={loading}
                     className="w-full bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition-colors">
                     {loading ? 'Updating...' : 'Update Password'}

@@ -1,25 +1,16 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router';
-import { FiGithub, FiExternalLink, FiEye } from 'react-icons/fi';
+import { FiGithub, FiExternalLink, FiEye, FiSearch, FiX } from 'react-icons/fi';
 import { ProjectCardSkeleton } from '../../Components/Skeleton/Skeleton';
 import PageSeo from '../../Components/PageSeo/PageSeo';
 
 const API = import.meta.env.VITE_API_URL;
 
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.2 } }
-};
-
-const itemVariants = {
-    hidden: { opacity: 0, y: 30, scale: 0.95 },
-    visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.5, ease: "easeOut" } }
-};
-
 const Projects = () => {
     const [projectData, setProjectData] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState('');
 
     useEffect(() => {
         fetch(`${API}/projects`)
@@ -28,6 +19,14 @@ const Projects = () => {
             .catch(() => setProjectData([]))
             .finally(() => setLoading(false));
     }, []);
+
+    const filteredProjects = projectData.filter(project => {
+        const q = search.toLowerCase();
+        return !q ||
+            project.title?.toLowerCase().includes(q) ||
+            project.description?.toLowerCase().includes(q) ||
+            (project.techStack || []).some(t => t.toLowerCase().includes(q));
+    });
 
     if (loading) return (
         <section className="min-h-screen bg-base-100 pt-10">
@@ -63,18 +62,46 @@ const Projects = () => {
             {projectData.length === 0 ? (
                 <p className="text-center text-base-content/50 py-20">No projects yet.</p>
             ) : (
-                <motion.div
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto"
-                >
-                    {projectData.map((project) => (
-                        <motion.div
+                <div className="max-w-7xl mx-auto space-y-8">
+                    {/* Search */}
+                    <div className="relative">
+                        <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-base-content/50" size={18} />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            placeholder="Search projects by name, description or tech..."
+                            className="input input-bordered w-full bg-base-200/50 pl-11 pr-10 rounded-2xl focus:border-primary transition-all"
+                        />
+                        {search && (
+                            <button
+                                type="button"
+                                onClick={() => setSearch('')}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/50 hover:text-base-content p-1"
+                                aria-label="Clear search"
+                            >
+                                <FiX size={16} />
+                            </button>
+                        )}
+                    </div>
+
+                    {filteredProjects.length === 0 ? (
+                        <div className="text-center py-16 space-y-3">
+                            <p className="text-base-content/60">No projects match your search.</p>
+                            <button
+                                type="button"
+                                onClick={() => setSearch('')}
+                                className="btn btn-sm btn-outline btn-primary rounded-full"
+                            >
+                                Clear Search
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            {filteredProjects.map((project) => (
+                        <div
                             key={project._id}
-                            variants={itemVariants}
-                            whileHover={{ y: -10 }}
-                            className="group bg-base-200/50 border border-base-300 rounded-[2.5rem] p-5 shadow-2xl hover:border-primary/30 transition-all duration-200 flex flex-col"
+                            className="group bg-base-200/50 border border-base-300 rounded-[2.5rem] p-5 shadow-2xl hover:border-primary/30 hover:-translate-y-2 transition-all duration-200 flex flex-col"
                         >
                             {/* Image */}
                             <div className="relative overflow-hidden rounded-[2rem] mb-6 aspect-video">
@@ -89,7 +116,7 @@ const Projects = () => {
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-200 hidden lg:flex items-end justify-center pb-6 px-6">
                                     <div className="flex gap-4">
                                         <Link
-                                            to={`/project/${project._id}`}
+                                            to={`/project/${project.slug || project._id}`}
                                             className="btn btn-circle btn-lg bg-primary border-2 border-primary hover:bg-primary/90 hover:scale-110 text-white transition-all"
                                         >
                                             <FiEye size={24} />
@@ -115,16 +142,13 @@ const Projects = () => {
                             {/* Content */}
                             <div className="px-2 flex flex-col flex-grow">
                                 <div className="flex flex-wrap gap-2 mb-4">
-                                    {project.techStack.map((tag, idx) => (
-                                        <motion.span
+                                    {project.techStack.map((tag) => (
+                                        <span
                                             key={tag}
-                                            initial={{ opacity: 0, scale: 0.8 }}
-                                            animate={{ opacity: 1, scale: 1 }}
-                                            transition={{ delay: idx * 0.05 }}
                                             className="px-3 py-1 bg-primary/10 border border-primary/20 text-primary text-[10px] font-bold uppercase rounded-full tracking-wider"
                                         >
                                             {tag}
-                                        </motion.span>
+                                        </span>
                                     ))}
                                 </div>
                                 <h3 className="text-2xl font-bold mb-3 group-hover:text-primary transition-colors">{project.title}</h3>
@@ -133,7 +157,7 @@ const Projects = () => {
                                 {/* Mobile Buttons */}
                                 <div className="mt-auto flex lg:hidden flex-col gap-4 border-t border-base-300 pt-4">
                                     <Link
-                                        to={`/project/${project._id}`}
+                                        to={`/project/${project.slug || project._id}`}
                                         className="btn btn-primary rounded-full font-bold gap-2 w-full"
                                     >
                                         <FiEye size={18} /> View Details
@@ -150,9 +174,11 @@ const Projects = () => {
                                     </div>
                                 </div>
                             </div>
-                        </motion.div>
+                        </div>
                     ))}
-                </motion.div>
+                        </div>
+                    )}
+                </div>
             )}
         </section>
     );

@@ -12,9 +12,11 @@ const API = import.meta.env.VITE_API_URL;
 
 const RootLayout = () => {
     const location = useLocation();
+    const isProjectDetails = location.pathname.startsWith('/project/');
 
-    // Track page visit silently on every route change
+    // Track page visit silently on every route change (ProjectDetails tracks its own title)
     useEffect(() => {
+        if (location.pathname.startsWith('/project/')) return;
         fetch(`${API}/analytics/track`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -45,12 +47,14 @@ const RootLayout = () => {
                             <div className="max-w-7xl mx-auto py-0 md:py-12 lg:py-10 px-0 md:px-8 lg:px-4 grid grid-cols-1 lg:grid-cols-12 gap-0 md:gap-8 lg:gap-10 h-full items-start lg:items-center">
 
                                 {/* --- HeroCard Section --- */}
-                                <div className="lg:col-span-4 w-full md:max-w-xl md:mx-auto lg:max-w-none lg:h-[88vh] z-10 p-0 md:p-2">
-                                    <HeroCard />
-                                </div>
+                                {!isProjectDetails && (
+                                    <div className="lg:col-span-4 w-full md:max-w-xl md:mx-auto lg:max-w-none lg:h-[88vh] z-10 p-0 md:p-2">
+                                        <HeroCard />
+                                    </div>
+                                )}
 
                                 {/* --- Content Section (Outlet) with Page Transitions --- */}
-                                <div className="lg:col-span-8 bg-base-100 rounded-none md:rounded-4xl h-full lg:h-[88vh] overflow-y-auto no-scrollbar border-none md:border border-base-300 md:max-w-4xl md:mx-auto lg:mx-0 w-full transition-all duration-300">
+                                <div className={`${isProjectDetails ? 'lg:col-span-12' : 'lg:col-span-8 md:max-w-4xl md:mx-auto lg:mx-0'} bg-base-100 rounded-none md:rounded-4xl h-full lg:h-[88vh] overflow-y-auto no-scrollbar border-none md:border border-base-300 w-full transition-all duration-300`}>
                                     <div className="p-6 md:p-10 lg:p-12">
                                         <AnimatePresence mode="wait">
                                             <SmoothPageTransition key={location.pathname}>

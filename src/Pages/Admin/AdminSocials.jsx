@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { MdAdd, MdEdit, MdDelete, MdClose, MdLink } from 'react-icons/md';
+import { MdAdd, MdEdit, MdDelete, MdClose, MdLink, MdSearch } from 'react-icons/md';
 import { confirmDelete } from '../../utils/confirm';
+import { useToast } from '../../Context/ToastContext';
 
 const API = import.meta.env.VITE_API_URL;
 
-// Platform presets — select করলে icon ও color auto-fill হবে
 const PLATFORM_PRESETS = {
     GitHub:       { icon: 'FaGithub',      color: 'hover:bg-[#333]' },
     LinkedIn:     { icon: 'FaLinkedinIn',  color: 'hover:bg-[#0077b5]' },
@@ -29,7 +29,9 @@ const AdminSocials = () => {
     const [showModal, setShowModal] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [search, setSearch] = useState('');
 
+    const { showSuccess, showError } = useToast();
     const token = localStorage.getItem('admin_token');
     const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
@@ -41,7 +43,11 @@ const AdminSocials = () => {
 
     useEffect(() => { fetchLinks(); }, []);
 
-    // Platform dropdown change হলে icon ও color auto-set
+    const filtered = links.filter(l =>
+        l.platform.toLowerCase().includes(search.toLowerCase()) ||
+        (l.username || '').toLowerCase().includes(search.toLowerCase())
+    );
+
     const handlePlatformChange = (platform) => {
         const preset = PLATFORM_PRESETS[platform] || { icon: 'FaLink', color: '' };
         setForm(f => ({ ...f, platform, icon: preset.icon, color: preset.color }));
@@ -64,8 +70,10 @@ const AdminSocials = () => {
             if (!res.ok) throw new Error(data.message);
             setShowModal(false);
             fetchLinks();
+            showSuccess(editId ? 'Link updated' : 'Link added');
         } catch (err) {
             setError(err.message);
+            showError(err.message);
         } finally {
             setSaving(false);
         }
@@ -76,6 +84,7 @@ const AdminSocials = () => {
         if (!result.isConfirmed) return;
         await fetch(`${API}/socials/${id}`, { method: 'DELETE', headers: authHeaders });
         fetchLinks();
+        showSuccess('Link deleted');
     };
 
     return (
@@ -83,7 +92,9 @@ const AdminSocials = () => {
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-2xl font-bold text-white">Social Links</h2>
-                    <p className="text-gray-400 text-sm mt-0.5">{links.length} platforms</p>
+                    <p className="text-gray-400 text-sm mt-0.5">
+                        {search ? `${filtered.length} of ${links.length} platforms` : `${links.length} platforms`}
+                    </p>
                 </div>
                 <button onClick={openAdd}
                     className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-all">
@@ -91,9 +102,21 @@ const AdminSocials = () => {
                 </button>
             </div>
 
+            {/* Search */}
+            <div className="relative">
+                <MdSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                <input
+                    type="text"
+                    placeholder="Search by platform or username..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="w-full bg-gray-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-emerald-500/50 transition-all"
+                />
+            </div>
+
             {/* List */}
             <div className="space-y-3">
-                {links.map(l => (
+                {filtered.map(l => (
                     <div key={l._id} className="bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5 flex items-center gap-4">
                         <div className="w-10 h-10 rounded-xl bg-purple-500/15 flex items-center justify-center shrink-0">
                             <MdLink size={20} className="text-purple-400" />
@@ -126,7 +149,6 @@ const AdminSocials = () => {
                         <form onSubmit={handleSubmit} className="p-6 space-y-4">
                             {error && <p className="text-red-400 text-sm bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-xl">{error}</p>}
 
-                            {/* Platform Dropdown */}
                             <div>
                                 <label className="block text-sm text-gray-400 mb-1">Platform</label>
                                 <select
@@ -135,14 +157,13 @@ const AdminSocials = () => {
                                     onChange={e => handlePlatformChange(e.target.value)}
                                     className="w-full bg-gray-800 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 transition-all"
                                 >
-                                    <option value="">— Select Platform —</option>
+                                    <option value="">-- Select Platform --</option>
                                     {Object.keys(PLATFORM_PRESETS).map(p => (
                                         <option key={p} value={p}>{p}</option>
                                     ))}
                                 </select>
                             </div>
 
-                            {/* Auto-filled read-only fields */}
                             {form.platform && (
                                 <div className="flex gap-3 p-3 bg-gray-800/50 rounded-xl border border-white/5 text-xs text-gray-400">
                                     <span>Icon: <span className="text-emerald-400">{form.icon}</span></span>
@@ -151,7 +172,6 @@ const AdminSocials = () => {
                                 </div>
                             )}
 
-                            {/* URL */}
                             <div>
                                 <label className="block text-sm text-gray-400 mb-1">URL</label>
                                 <input
@@ -162,7 +182,6 @@ const AdminSocials = () => {
                                 />
                             </div>
 
-                            {/* Username */}
                             <div>
                                 <label className="block text-sm text-gray-400 mb-1">Username / Handle</label>
                                 <input

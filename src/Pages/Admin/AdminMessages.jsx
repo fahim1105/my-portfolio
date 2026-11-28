@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { MdDelete, MdMarkEmailRead, MdMarkEmailUnread, MdInbox } from 'react-icons/md';
+import { MdDelete, MdMarkEmailRead, MdMarkEmailUnread, MdInbox, MdSearch } from 'react-icons/md';
 import { confirmDelete } from '../../utils/confirm';
+import { useToast } from '../../Context/ToastContext';
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -8,7 +9,9 @@ const AdminMessages = () => {
     const [messages, setMessages] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState(null);
+    const [search, setSearch] = useState('');
 
+    const { showSuccess } = useToast();
     const token = localStorage.getItem('admin_token');
     const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
@@ -22,6 +25,12 @@ const AdminMessages = () => {
 
     useEffect(() => { fetchMessages(); }, []);
 
+    const filtered = messages.filter(m =>
+        m.name.toLowerCase().includes(search.toLowerCase()) ||
+        m.email.toLowerCase().includes(search.toLowerCase()) ||
+        (m.title || '').toLowerCase().includes(search.toLowerCase())
+    );
+
     const toggleRead = async (msg) => {
         await fetch(`${API}/messages/${msg._id}/read`, {
             method: 'PATCH', headers,
@@ -29,6 +38,7 @@ const AdminMessages = () => {
         });
         fetchMessages();
         if (selected?._id === msg._id) setSelected(prev => ({ ...prev, read: !prev.read }));
+        showSuccess(msg.read ? 'Marked as unread' : 'Marked as read');
     };
 
     const handleDelete = async (id) => {
@@ -37,6 +47,7 @@ const AdminMessages = () => {
         await fetch(`${API}/messages/${id}`, { method: 'DELETE', headers });
         setMessages(prev => prev.filter(m => m._id !== id));
         if (selected?._id === id) setSelected(null);
+        showSuccess('Message deleted');
     };
 
     const unreadCount = messages.filter(m => !m.read).length;
@@ -56,6 +67,18 @@ const AdminMessages = () => {
                 </div>
             </div>
 
+            {/* Search */}
+            <div className="relative">
+                <MdSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                <input
+                    type="text"
+                    placeholder="Search by name, email or subject..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="w-full bg-gray-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-emerald-500/50 transition-all"
+                />
+            </div>
+
             {loading ? (
                 <div className="space-y-3">
                     {[...Array(4)].map((_, i) => (
@@ -71,7 +94,7 @@ const AdminMessages = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {/* Message list */}
                     <div className="space-y-2">
-                        {messages.map(msg => (
+                        {filtered.map(msg => (
                             <div key={msg._id}
                                 onClick={() => { setSelected(msg); if (!msg.read) toggleRead(msg); }}
                                 className={`cursor-pointer rounded-2xl p-4 border transition-all duration-200
@@ -104,18 +127,18 @@ const AdminMessages = () => {
                     </div>
 
                     {/* Message detail */}
-                    <div className="bg-gray-900/60 border border-white/10 rounded-2xl p-6 h-fit sticky top-6">
+                    <div className="bg-gray-900/60 border border-white/10 rounded-2xl p-6 lg:h-[calc(100vh-9rem)] lg:max-h-[850px] flex flex-col sticky top-6">
                         {selected ? (
-                            <div className="space-y-4">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <h3 className="text-white font-bold text-lg">{selected.title}</h3>
-                                        <p className="text-gray-400 text-sm">{selected.name} &bull; {selected.email}</p>
+                            <div className="flex flex-col h-full min-h-0 gap-4">
+                                <div className="flex items-start justify-between gap-3 shrink-0">
+                                    <div className="min-w-0">
+                                        <h3 className="text-white font-bold text-lg break-words">{selected.title}</h3>
+                                        <p className="text-gray-400 text-sm break-words">{selected.name} &bull; {selected.email}</p>
                                         <p className="text-gray-500 text-xs mt-1">
                                             {new Date(selected.createdAt).toLocaleString()}
                                         </p>
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 shrink-0">
                                         <button onClick={() => toggleRead(selected)}
                                             className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all"
                                             title={selected.read ? 'Mark unread' : 'Mark read'}>
@@ -127,16 +150,18 @@ const AdminMessages = () => {
                                         </button>
                                     </div>
                                 </div>
-                                <div className="border-t border-white/10 pt-4">
-                                    <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{selected.message}</p>
+                                <div className="border-t border-white/10 pt-4 flex-1 min-h-0 overflow-y-auto pr-2">
+                                    <p className="text-gray-300 leading-relaxed whitespace-pre-wrap break-words">{selected.message}</p>
                                 </div>
-                                <a href={`mailto:${selected.email}`}
-                                    className="inline-flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 px-4 py-2 rounded-xl text-sm font-medium transition-all">
-                                    Reply via Email
-                                </a>
+                                <div className="shrink-0 pt-2">
+                                    <a href={`mailto:${selected.email}`}
+                                        className="inline-flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                                        Reply via Email
+                                    </a>
+                                </div>
                             </div>
                         ) : (
-                            <div className="text-center py-12 text-gray-500">
+                            <div className="flex-1 flex flex-col items-center justify-center py-12 text-gray-500">
                                 <MdInbox size={36} className="mx-auto mb-2 opacity-30" />
                                 <p className="text-sm">Select a message to read</p>
                             </div>

@@ -275,13 +275,11 @@ const About = () => {
                                 whileHover={{ y: -10, scale: 1.02 }}
                                 className="bg-gradient-to-br from-base-200 to-base-100 border border-base-300 p-8 rounded-[2rem] flex flex-col sm:flex-row items-center sm:items-start gap-6 shadow-lg group cursor-pointer"
                             >
-                                <motion.div
-                                    whileHover={{ rotate: 360 }}
-                                    transition={{ duration: 0.6 }}
-                                    className="p-6 rounded-2xl bg-primary/5 text-5xl text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500"
+                                <div
+                                    className="p-6 rounded-2xl bg-primary/5 text-5xl text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300"
                                 >
                                     {ICON_MAP[svc.icon] || <MdWeb />}
-                                </motion.div>
+                                </div>
                                 <div className="text-center sm:text-left">
                                     <h4 className="text-2xl font-bold mb-3 group-hover:text-primary transition-colors">
                                         {svc.title}
