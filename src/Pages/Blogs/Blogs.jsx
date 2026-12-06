@@ -19,7 +19,6 @@ const Blogs = () => {
     const [blogs, setBlogs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('All');
 
     useEffect(() => {
         fetch(`${API}/blogs`)
@@ -29,17 +28,13 @@ const Blogs = () => {
             .finally(() => setLoading(false));
     }, []);
 
-    const categories = ['All', ...Array.from(new Set(blogs.map(b => b.category).filter(Boolean)))];
-
     const filteredBlogs = blogs.filter(blog => {
-        const matchesCat = selectedCategory === 'All' || blog.category === selectedCategory;
         const q = search.toLowerCase();
-        const matchesSearch = !q ||
+        return !q ||
             blog.title?.toLowerCase().includes(q) ||
             blog.excerpt?.toLowerCase().includes(q) ||
             blog.category?.toLowerCase().includes(q) ||
             (blog.tags || []).some(t => t.toLowerCase().includes(q));
-        return matchesCat && matchesSearch;
     });
 
     if (loading) return (
@@ -101,36 +96,16 @@ const Blogs = () => {
                         )}
                     </div>
 
-                    {/* Category Filter Pills */}
-                    {categories.length > 1 && (
-                        <div className="flex flex-wrap gap-2">
-                            {categories.map(cat => (
-                                <button
-                                    key={cat}
-                                    type="button"
-                                    onClick={() => setSelectedCategory(cat)}
-                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                                        selectedCategory === cat
-                                            ? 'bg-primary text-white border-primary'
-                                            : 'bg-base-200/50 text-base-content/70 border-base-300 hover:border-primary/40 hover:text-base-content'
-                                    }`}
-                                >
-                                    {cat}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-
                     {/* Blog Grid */}
                     {filteredBlogs.length === 0 ? (
                         <div className="text-center py-16 space-y-3">
                             <p className="text-base-content/60">No articles match your search.</p>
                             <button
                                 type="button"
-                                onClick={() => { setSearch(''); setSelectedCategory('All'); }}
+                                onClick={() => setSearch('')}
                                 className="btn btn-sm btn-outline btn-primary rounded-full"
                             >
-                                Reset Filters
+                                Clear Search
                             </button>
                         </div>
                     ) : (

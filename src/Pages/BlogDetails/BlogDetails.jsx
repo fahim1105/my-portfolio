@@ -29,9 +29,9 @@ const renderInline = (text) => {
         }
         const token = match[0];
         if (token.startsWith('**') && token.endsWith('**')) {
-            tokens.push(<strong key={key++} className="font-bold text-base-content">{token.slice(2, -2)}</strong>);
+            tokens.push(<strong key={key++} className="font-bold text-base-content">{renderInline(token.slice(2, -2))}</strong>);
         } else if (token.startsWith('*') && token.endsWith('*')) {
-            tokens.push(<em key={key++} className="italic">{token.slice(1, -1)}</em>);
+            tokens.push(<em key={key++} className="italic">{renderInline(token.slice(1, -1))}</em>);
         } else if (token.startsWith('`') && token.endsWith('`')) {
             tokens.push(
                 <code key={key++} className="px-1.5 py-0.5 rounded-md bg-base-200 border border-base-300 text-primary font-mono text-[0.85em]">
@@ -116,19 +116,10 @@ const MarkdownContent = ({ content = '' }) => {
             continue;
         }
 
-        // Headings
-        if (line.startsWith('### ')) {
-            blocks.push({ type: 'h3', text: line.slice(4) });
-            i++;
-            continue;
-        }
-        if (line.startsWith('## ')) {
-            blocks.push({ type: 'h2', text: line.slice(3) });
-            i++;
-            continue;
-        }
-        if (line.startsWith('# ')) {
-            blocks.push({ type: 'h1', text: line.slice(2) });
+        // Headings (H1-H6)
+        const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+        if (headingMatch) {
+            blocks.push({ type: `h${headingMatch[1].length}`, text: headingMatch[2] });
             i++;
             continue;
         }
@@ -178,11 +169,15 @@ const MarkdownContent = ({ content = '' }) => {
             i < lines.length &&
             lines[i].trim() &&
             !lines[i].trim().startsWith('```') &&
-            !lines[i].startsWith('#') &&
+            !/^#{1,6}\s+/.test(lines[i]) &&
             !lines[i].trim().startsWith('> ') &&
             !/^[-*•]\s+/.test(lines[i].trim()) &&
             !/^\d+\.\s+/.test(lines[i].trim())
         ) {
+            paraLines.push(lines[i]);
+            i++;
+        }
+        if (paraLines.length === 0 && i < lines.length) {
             paraLines.push(lines[i]);
             i++;
         }
@@ -199,6 +194,11 @@ const MarkdownContent = ({ content = '' }) => {
                         return <h2 key={idx} className="text-2xl font-bold text-base-content mt-8 mb-3">{renderInline(block.text)}</h2>;
                     case 'h3':
                         return <h3 key={idx} className="text-xl font-bold text-base-content mt-6 mb-2">{renderInline(block.text)}</h3>;
+                    case 'h4':
+                        return <h4 key={idx} className="text-lg font-bold text-base-content mt-5 mb-2">{renderInline(block.text)}</h4>;
+                    case 'h5':
+                    case 'h6':
+                        return <h5 key={idx} className="text-base font-bold text-base-content mt-4 mb-1.5">{renderInline(block.text)}</h5>;
                     case 'quote':
                         return (
                             <blockquote key={idx} className="border-l-4 border-primary pl-4 py-1 italic text-base-content/75 bg-base-200/40 rounded-r-xl pr-4">
@@ -234,8 +234,12 @@ const BlogDetails = () => {
     const { showSuccess } = useToast();
 
     useEffect(() => {
+        setLoading(true);
         fetch(`${API}/blogs/${id}`)
-            .then(r => r.json())
+            .then(r => {
+                if (!r.ok) throw new Error('Not found');
+                return r.json();
+            })
             .then(data => {
                 if (data._id) {
                     setBlog(data);
