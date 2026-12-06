@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { motion } from 'framer-motion';
-import { HiMenuAlt3, HiX, HiUser, HiBriefcase, HiAcademicCap } from 'react-icons/hi';
+import { HiMenuAlt3, HiX, HiUser, HiBriefcase, HiAcademicCap, HiDocumentText } from 'react-icons/hi';
 import { MdConnectWithoutContact } from 'react-icons/md';
 import { IoShareSocial } from 'react-icons/io5';
 import { Typewriter } from 'react-simple-typewriter';
@@ -15,6 +15,7 @@ const Navbar = () => {
             case 'about': return <HiUser />;
             case 'edu & certificates': return <HiAcademicCap />;
             case 'projects': return <HiBriefcase />;
+            case 'blogs': return <HiDocumentText />;
             case 'social': return <IoShareSocial />;
             case 'contact': return <MdConnectWithoutContact />;
             default: return <HiUser />;
@@ -24,19 +25,20 @@ const Navbar = () => {
     const navLinks = [
         { name: 'About', path: '/' },
         { name: 'Projects', path: '/projects' },
+        { name: 'Blogs', path: '/blogs' },
         { name: 'Edu & Certificates', path: '/edu-certificates' },
         { name: 'Social', path: '/social' },
         { name: 'Contact', path: '/contact' },
     ];
 
     return (
-        <div className="md:relative z-50 lg:left-35 sticky flex justify-center ">
-            <div className="lg:[perspective:2000px] w-full lg:w-fit">
+        <div className="sticky top-0 md:top-4 z-50 lg:relative lg:top-0 lg:left-35 flex justify-center">
+            <div className="lg:[perspective:2000px] w-full md:max-w-3xl lg:w-fit lg:max-w-none">
                 <motion.nav
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.5 }}
-                    className="relative w-full lg:w-16 bg-primary-content text-base-content border border-base-300 md:rounded-[30px] lg:rounded-[40px] transition-all duration-300 origin-left lg:px-12 lg:py-12 lg:[transform:rotateY(15deg)]"
+                    className="relative w-full lg:w-24 bg-primary-content text-base-content border border-base-300 md:rounded-[30px] lg:rounded-[40px] transition-all duration-300 origin-left lg:px-3 lg:py-10 lg:[transform:rotateY(15deg)]"
                 >
                     {/* --- Mobile & Tablet Header --- */}
                     <div className="flex lg:hidden items-center justify-between px-6 py-4 md:px-10 md:py-6">
@@ -69,7 +71,7 @@ const Navbar = () => {
 
                     {/* --- Navigation Links --- */}
                     <div className={`${isMenuOpen ? 'block' : 'hidden'} lg:block`}>
-                        <ul className="flex flex-row lg:flex-col items-center justify-around lg:justify-center lg:py-10 py-4 md:py-6 lg:gap-8 md:gap-6">
+                        <ul className="flex flex-wrap lg:flex-col items-center justify-around lg:justify-center lg:w-full lg:py-6 py-4 md:py-5 gap-3 lg:gap-6 md:gap-4">
                             {navLinks.map((link) => (
                                 <li key={link.name}>
                                     <NavLink

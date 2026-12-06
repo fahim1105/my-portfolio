@@ -63,7 +63,7 @@ const Toast = ({ type, message, isVisible, onClose, duration = 5000 }) => {
                         stiffness: 300, 
                         damping: 30 
                     }}
-                    className="fixed top-8 right-8 z-[9999] max-w-sm w-full"
+                    className="w-full"
                 >
                     <div className={`${config.bgColor} ${config.textColor} p-4 rounded-2xl shadow-2xl ${config.shadowColor} border ${config.borderColor} backdrop-blur-sm`}>
                         <div className="flex items-start gap-3">

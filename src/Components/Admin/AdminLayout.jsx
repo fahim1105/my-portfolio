@@ -1,13 +1,14 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useState, useEffect } from 'react';
 import {
-    MdDashboard, MdWork, MdSchool, MdShare, MdLogout, MdMenu, MdClose, MdWorkspacePremium, MdPerson, MdInbox, MdLanguage, MdLock, MdBolt
+    MdDashboard, MdWork, MdSchool, MdShare, MdLogout, MdMenu, MdClose, MdWorkspacePremium, MdPerson, MdInbox, MdLanguage, MdLock, MdBolt, MdArticle
 } from 'react-icons/md';
 
 const navItems = [
     { to: '/admin/dashboard', label: 'Dashboard', icon: <MdDashboard size={20} /> },
     { to: '/admin/profile', label: 'Profile', icon: <MdPerson size={20} /> },
     { to: '/admin/projects', label: 'Projects', icon: <MdWork size={20} /> },
+    { to: '/admin/blogs', label: 'Blogs', icon: <MdArticle size={20} /> },
     { to: '/admin/education', label: 'Education', icon: <MdSchool size={20} /> },
     { to: '/admin/certificates', label: 'Certificates', icon: <MdWorkspacePremium size={20} /> },
     { to: '/admin/socials', label: 'Social Links', icon: <MdShare size={20} /> },

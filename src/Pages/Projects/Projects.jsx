@@ -34,7 +34,7 @@ const Projects = () => {
                 <div className="h-10 w-32 bg-base-200/60 rounded-lg animate-pulse" />
                 <div className="w-16 h-1.5 bg-base-200/60 mt-2 rounded-full animate-pulse" />
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 max-w-7xl mx-auto">
                 {[...Array(4)].map((_, i) => <ProjectCardSkeleton key={i} />)}
             </div>
         </section>
@@ -97,7 +97,7 @@ const Projects = () => {
                             </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
                             {filteredProjects.map((project) => (
                         <div
                             key={project._id}

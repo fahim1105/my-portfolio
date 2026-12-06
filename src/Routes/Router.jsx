@@ -12,6 +12,8 @@ const Social = lazy(() => import('../Pages/Social/Social'));
 const Contact = lazy(() => import('../Pages/Contact/Contact'));
 const ProjectDetails = lazy(() => import('../Pages/ProjectDetails/ProjectDetails'));
 const Education = lazy(() => import('../Pages/Education/Education'));
+const Blogs = lazy(() => import('../Pages/Blogs/Blogs'));
+const BlogDetails = lazy(() => import('../Pages/BlogDetails/BlogDetails'));
 
 // Lazy load all admin pages — users rarely visit these
 const AdminLayout = lazy(() => import('../Components/Admin/AdminLayout'));
@@ -24,6 +26,7 @@ const AdminSocials = lazy(() => import('../Pages/Admin/AdminSocials'));
 const AdminCertificates = lazy(() => import('../Pages/Admin/AdminCertificates'));
 const AdminProfile = lazy(() => import('../Pages/Admin/AdminProfile'));
 const AdminMessages = lazy(() => import('../Pages/Admin/AdminMessages'));
+const AdminBlogs = lazy(() => import('../Pages/Admin/AdminBlogs'));
 const AdminSeo = lazy(() => import('../Pages/Admin/AdminSeo'));
 const AdminChangePassword = lazy(() => import('../Pages/Admin/AdminChangePassword'));
 
@@ -49,6 +52,8 @@ export const router = createBrowserRouter([
             { index: true, Component: Home },
             { path: "/projects",         element: withSuspense(Projects) },
             { path: "/project/:id",      element: withSuspense(ProjectDetails) },
+            { path: "/blogs",            element: withSuspense(Blogs) },
+            { path: "/blog/:id",         element: withSuspense(BlogDetails) },
             { path: "/social",           element: withSuspense(Social) },
             { path: "/contact",          element: withSuspense(Contact) },
             { path: "/edu-certificates", element: withSuspense(Education) },
@@ -72,6 +77,7 @@ export const router = createBrowserRouter([
             { path: "dashboard",       element: withSuspense(Dashboard) },
             { path: "profile",         element: withSuspense(AdminProfile) },
             { path: "projects",        element: withSuspense(AdminProjects) },
+            { path: "blogs",           element: withSuspense(AdminBlogs) },
             { path: "education",       element: withSuspense(AdminEducation) },
             { path: "certificates",    element: withSuspense(AdminCertificates) },
             { path: "socials",         element: withSuspense(AdminSocials) },

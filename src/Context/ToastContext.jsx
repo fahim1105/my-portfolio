@@ -34,9 +34,9 @@ export const ToastProvider = ({ children }) => {
             {children}
             
             {/* Render Toasts */}
-            <div className="fixed top-0 right-0 z-[9999] p-4 space-y-4 pointer-events-none">
+            <div className="fixed top-4 inset-x-4 sm:inset-x-auto sm:top-6 sm:right-6 z-[9999] flex flex-col items-center sm:items-end gap-3 pointer-events-none">
                 {toasts.map((toast, index) => (
-                    <div key={toast.id} className="pointer-events-auto" style={{ zIndex: 9999 - index }}>
+                    <div key={toast.id} className="pointer-events-auto w-full max-w-sm" style={{ zIndex: 9999 - index }}>
                         <Toast
                             type={toast.type}
                             message={toast.message}

@@ -55,7 +55,7 @@ const Social = () => {
             </motion.div>
 
             {loading ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
                     {[...Array(4)].map((_, i) => <SocialSkeleton key={i} />)}
                 </div>
             ) : socials.length === 0 ? (
@@ -65,7 +65,7 @@ const Social = () => {
                     variants={containerVariants}
                     initial="hidden"
                     animate="visible"
-                    className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6"
+                    className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6"
                 >
                     {socials.map((social, index) => (
                         <motion.a

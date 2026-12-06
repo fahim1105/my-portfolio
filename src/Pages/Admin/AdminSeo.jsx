@@ -8,6 +8,7 @@ const PAGES = [
     { slug: 'home', label: 'Home' },
     { slug: 'projects', label: 'Projects' },
     { slug: 'project-details', label: 'Project Details' },
+    { slug: 'blogs', label: 'Blogs' },
     { slug: 'education', label: 'Education & Certificates' },
     { slug: 'social', label: 'Social Links' },
     { slug: 'contact', label: 'Contact' },

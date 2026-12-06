@@ -63,7 +63,7 @@ const Contact = () => {
     };
 
     return (
-        <section className="bg-base-100 text-base-content py-5 px-0 md:px-10 lg:py-10 md:my-6 flex items-center justify-center">
+        <section className="bg-base-100 text-base-content py-5 px-0 md:px-2 lg:py-10 md:my-2 flex items-center justify-center">
             <PageSeo
                 slug="contact"
                 defaultTitle="Contact | Asif Al Fattha Fahim"
@@ -73,7 +73,7 @@ const Contact = () => {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.6 }}
-                className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 bg-base-200 p-6 md:p-12 rounded-[32px] shadow-2xl border border-white/5"
+                className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 bg-base-200 p-6 md:p-8 lg:p-12 rounded-[32px] shadow-2xl border border-white/5"
             >
                 {/* --- Left Side: Info --- */}
                 <motion.div
