@@ -143,7 +143,7 @@ const Blogs = () => {
                                         <div className="flex flex-wrap items-center gap-4 text-xs text-base-content/55 mb-3">
                                             <span className="inline-flex items-center gap-1">
                                                 <FiCalendar size={13} className="text-primary" />
-                                                {formatDate(blog.createdAt)}
+                                                {formatDate(blog.publishedAt || blog.createdAt)}
                                             </span>
                                             <span className="inline-flex items-center gap-1">
                                                 <FiClock size={13} className="text-primary" />

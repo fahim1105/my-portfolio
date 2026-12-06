@@ -320,7 +320,7 @@ const BlogDetails = () => {
                     <div className="flex flex-wrap items-center gap-5 text-xs sm:text-sm text-base-content/60 pt-2">
                         <span className="inline-flex items-center gap-1.5">
                             <FiCalendar className="text-primary" />
-                            {formatDate(blog.createdAt)}
+                            {formatDate(blog.publishedAt || blog.createdAt)}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                             <FiClock className="text-primary" />

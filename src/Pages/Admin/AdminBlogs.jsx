@@ -1,17 +1,40 @@
 import { useEffect, useState } from 'react';
 import {
     MdAdd, MdEdit, MdDelete, MdClose, MdImage, MdSearch, MdSave,
-    MdCloudUpload, MdArticle, MdVisibility, MdSchedule, MdCategory, MdLabel
+    MdCloudUpload, MdArticle, MdVisibility, MdSchedule, MdCategory, MdLabel,
+    MdDragIndicator, MdCalendarToday
 } from 'react-icons/md';
 import { confirmDelete } from '../../utils/confirm';
 import { useToast } from '../../Context/ToastContext';
+import {
+    DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors
+} from '@dnd-kit/core';
+import {
+    SortableContext, useSortable, arrayMove, rectSortingStrategy
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const API = import.meta.env.VITE_API_URL;
 const IMGBB_KEY = import.meta.env.VITE_IMGBB_API_KEY;
 
 const CATEGORIES = ['Development', 'MERN Stack', 'Frontend', 'Backend', 'DevOps', 'Tutorial', 'Case Study'];
 
-const emptyForm = {
+const toDateInputValue = (dateVal) => {
+    const d = dateVal ? new Date(dateVal) : new Date();
+    if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+    return d.toISOString().slice(0, 10);
+};
+
+const formatDisplayDate = (dateVal) => {
+    if (!dateVal) return '';
+    return new Date(dateVal).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+    });
+};
+
+const getEmptyForm = () => ({
     title: '',
     slug: '',
     excerpt: '',
@@ -21,23 +44,126 @@ const emptyForm = {
     tags: '',
     readTime: '',
     published: true,
+    publishedAt: toDateInputValue(),
+});
+
+const SortableBlogCard = ({ b, onEdit, onDelete }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+        id: b._id,
+        transition: {
+            duration: 200,
+            easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+        },
+    });
+    const style = {
+        transform: CSS.Translate.toString(transform),
+        transition,
+        opacity: isDragging ? 0.4 : 1,
+        zIndex: isDragging ? 50 : 'auto',
+        willChange: 'transform',
+    };
+
+    return (
+        <div
+            ref={setNodeRef}
+            style={style}
+            className="bg-gray-900/70 backdrop-blur-xl border border-white/10 hover:border-emerald-500/30 rounded-2xl overflow-hidden transition-colors flex flex-col"
+        >
+            <div className="relative h-40 bg-gray-950">
+                {b.coverImage ? (
+                    <img src={b.coverImage} alt={b.title} className="w-full h-full object-cover" />
+                ) : (
+                    <div className="w-full h-full flex items-center justify-center text-gray-700">
+                        <MdImage size={38} />
+                    </div>
+                )}
+                <span className={`absolute top-2.5 left-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border backdrop-blur-sm ${
+                    b.published
+                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                        : 'bg-gray-800/80 text-gray-300 border-white/15'
+                }`}>
+                    {b.published ? 'Published' : 'Draft'}
+                </span>
+                <div
+                    {...attributes}
+                    {...listeners}
+                    className="absolute top-2.5 right-2.5 p-1.5 bg-black/60 hover:bg-black/80 border border-white/10 rounded-lg cursor-grab active:cursor-grabbing text-gray-300 transition-all"
+                    title="Drag to reorder"
+                >
+                    <MdDragIndicator size={18} />
+                </div>
+                {b.category && (
+                    <span className="absolute bottom-2.5 left-2.5 text-[11px] font-medium px-2.5 py-0.5 rounded-lg bg-black/70 text-gray-200 border border-white/10">
+                        {b.category}
+                    </span>
+                )}
+            </div>
+
+            <div className="p-4 flex-1 flex flex-col">
+                <div className="flex-1">
+                    <h3 className="text-white font-semibold line-clamp-1">{b.title}</h3>
+                    {b.slug && (
+                        <p className="text-[11px] font-mono text-emerald-400/70 truncate mt-0.5">/blog/{b.slug}</p>
+                    )}
+                    <p className="text-gray-400 text-xs mt-1.5 line-clamp-2 leading-relaxed">
+                        {b.excerpt || b.content?.slice(0, 110)}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-gray-500 mt-3">
+                        <span className="inline-flex items-center gap-1">
+                            <MdCalendarToday size={12} className="text-emerald-400/70" />
+                            {formatDisplayDate(b.publishedAt || b.createdAt)}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                            <MdSchedule size={13} className="text-emerald-400/70" />
+                            {b.readTime || '3 min read'}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                            <MdVisibility size={13} className="text-emerald-400/70" />
+                            {b.views || 0}
+                        </span>
+                    </div>
+                </div>
+
+                <div className="flex gap-2 mt-4 pt-3 border-t border-white/5">
+                    <button
+                        onClick={() => onEdit(b)}
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/25 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                    >
+                        <MdEdit size={15} /> Edit
+                    </button>
+                    <button
+                        onClick={() => onDelete(b._id, b.title)}
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                    >
+                        <MdDelete size={15} /> Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
 };
 
 const AdminBlogs = () => {
     const [blogs, setBlogs] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [form, setForm] = useState(emptyForm);
+    const [form, setForm] = useState(getEmptyForm);
     const [editId, setEditId] = useState(null);
     const [showModal, setShowModal] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'published' | 'draft'
+    const [statusFilter, setStatusFilter] = useState('all');
 
     const { showSuccess, showError } = useToast();
     const token = localStorage.getItem('admin_token');
     const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } })
+    );
 
     const fetchBlogs = async () => {
         try {
@@ -86,7 +212,7 @@ const AdminBlogs = () => {
     };
 
     const openAdd = () => {
-        setForm(emptyForm);
+        setForm(getEmptyForm());
         setEditId(null);
         setError('');
         setShowModal(true);
@@ -103,6 +229,7 @@ const AdminBlogs = () => {
             tags: (b.tags || []).join(', '),
             readTime: b.readTime || '',
             published: b.published ?? true,
+            publishedAt: toDateInputValue(b.publishedAt || b.createdAt),
         });
         setEditId(b._id);
         setError('');
@@ -124,6 +251,7 @@ const AdminBlogs = () => {
             tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
             readTime: form.readTime.trim(),
             published: form.published,
+            publishedAt: form.publishedAt || undefined,
         };
 
         try {
@@ -149,6 +277,24 @@ const AdminBlogs = () => {
         await fetch(`${API}/blogs/${id}`, { method: 'DELETE', headers: authHeaders });
         fetchBlogs();
         showSuccess('Blog post deleted');
+    };
+
+    const handleDragEnd = async (event) => {
+        const { active, over } = event;
+        if (!over || active.id === over.id) return;
+
+        const oldIndex = blogs.findIndex(b => b._id === active.id);
+        const newIndex = blogs.findIndex(b => b._id === over.id);
+        if (oldIndex === -1 || newIndex === -1) return;
+
+        const reordered = arrayMove(blogs, oldIndex, newIndex);
+        setBlogs(reordered);
+
+        await fetch(`${API}/blogs/reorder`, {
+            method: 'PATCH',
+            headers: authHeaders,
+            body: JSON.stringify(reordered.map((b, i) => ({ _id: b._id, order: i }))),
+        });
     };
 
     const inputCls = "w-full bg-gray-900/90 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 transition-all";
@@ -211,7 +357,7 @@ const AdminBlogs = () => {
                 </div>
             </div>
 
-            {/* List */}
+            {/* Sortable Grid */}
             {loading ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 animate-pulse">
                     {[...Array(3)].map((_, i) => (
@@ -224,74 +370,15 @@ const AdminBlogs = () => {
                     <p className="text-gray-400 text-sm">No blog posts found.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                    {filtered.map(b => (
-                        <div
-                            key={b._id}
-                            className="bg-gray-900/70 backdrop-blur-xl border border-white/10 hover:border-emerald-500/30 rounded-2xl overflow-hidden transition-colors flex flex-col"
-                        >
-                            <div className="relative h-40 bg-gray-950">
-                                {b.coverImage ? (
-                                    <img src={b.coverImage} alt={b.title} className="w-full h-full object-cover" />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-gray-700">
-                                        <MdImage size={38} />
-                                    </div>
-                                )}
-                                <span className={`absolute top-2.5 left-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border backdrop-blur-sm ${
-                                    b.published
-                                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                                        : 'bg-gray-800/80 text-gray-300 border-white/15'
-                                }`}>
-                                    {b.published ? 'Published' : 'Draft'}
-                                </span>
-                                {b.category && (
-                                    <span className="absolute top-2.5 right-2.5 text-[11px] font-medium px-2.5 py-0.5 rounded-lg bg-black/70 text-gray-200 border border-white/10">
-                                        {b.category}
-                                    </span>
-                                )}
-                            </div>
-
-                            <div className="p-4 flex-1 flex flex-col">
-                                <div className="flex-1">
-                                    <h3 className="text-white font-semibold line-clamp-1">{b.title}</h3>
-                                    {b.slug && (
-                                        <p className="text-[11px] font-mono text-emerald-400/70 truncate mt-0.5">/blog/{b.slug}</p>
-                                    )}
-                                    <p className="text-gray-400 text-xs mt-1.5 line-clamp-2 leading-relaxed">
-                                        {b.excerpt || b.content?.slice(0, 110)}
-                                    </p>
-
-                                    <div className="flex items-center gap-4 text-[11px] text-gray-500 mt-3">
-                                        <span className="inline-flex items-center gap-1">
-                                            <MdSchedule size={13} className="text-emerald-400/70" />
-                                            {b.readTime || '3 min read'}
-                                        </span>
-                                        <span className="inline-flex items-center gap-1">
-                                            <MdVisibility size={13} className="text-emerald-400/70" />
-                                            {b.views || 0} views
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="flex gap-2 mt-4 pt-3 border-t border-white/5">
-                                    <button
-                                        onClick={() => openEdit(b)}
-                                        className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/25 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
-                                    >
-                                        <MdEdit size={15} /> Edit
-                                    </button>
-                                    <button
-                                        onClick={() => handleDelete(b._id, b.title)}
-                                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
-                                    >
-                                        <MdDelete size={15} /> Delete
-                                    </button>
-                                </div>
-                            </div>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                    <SortableContext items={filtered.map(b => b._id)} strategy={rectSortingStrategy}>
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                            {filtered.map(b => (
+                                <SortableBlogCard key={b._id} b={b} onEdit={openEdit} onDelete={handleDelete} />
+                            ))}
                         </div>
-                    ))}
-                </div>
+                    </SortableContext>
+                </DndContext>
             )}
 
             {/* Create / Edit Modal */}
@@ -430,17 +517,28 @@ const AdminBlogs = () => {
                                             </button>
                                         </div>
 
-                                        <div>
-                                            <label className={labelCls}>Category</label>
-                                            <select
-                                                value={form.category}
-                                                onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-                                                className={inputCls}
-                                            >
-                                                {CATEGORIES.map(c => (
-                                                    <option key={c} value={c} className="bg-gray-900 text-white">{c}</option>
-                                                ))}
-                                            </select>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className={labelCls}>Publish Date</label>
+                                                <input
+                                                    type="date"
+                                                    value={form.publishedAt}
+                                                    onChange={e => setForm(f => ({ ...f, publishedAt: e.target.value }))}
+                                                    className={`${inputCls} px-3 [color-scheme:dark]`}
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className={labelCls}>Category</label>
+                                                <select
+                                                    value={form.category}
+                                                    onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                                                    className={inputCls}
+                                                >
+                                                    {CATEGORIES.map(c => (
+                                                        <option key={c} value={c} className="bg-gray-900 text-white">{c}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
                                         </div>
 
                                         <div>
