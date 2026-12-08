@@ -30,30 +30,69 @@ const SOCIAL_ICON_MAP = {
 
 const DEFAULT_IMAGE = 'https://i.ibb.co.com/99WGTgKm/241d449b744ebd4910d1ecfdbde1a1be.jpg';
 const DEFAULT_WORDS = ['Junior Web Developer', 'Frontend Developer', 'MERN Stack Developer'];
+const PROFILE_CACHE_KEY = 'hero_profile_cache';
+const SOCIALS_CACHE_KEY = 'hero_socials_cache';
+
+const readCache = (key) => {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+};
+
+const HeroCardSkeleton = () => (
+    <div className="h-full w-full lg:[perspective:2000px]">
+        <div className="relative bg-[#1e1e1f] rounded-[32px] overflow-hidden shadow-2xl flex flex-col h-full border border-white/5 origin-right lg:[transform:rotateY(15deg)] animate-pulse">
+            <div className="w-full h-[420px] md:h-[550px] lg:h-[500px] bg-white/5" />
+            <div className="relative -mt-16 pt-20 bg-primary-content text-center px-6 z-10 flex-grow flex flex-col items-center">
+                <div className="h-6 w-36 rounded-full bg-white/10 mb-3" />
+                <div className="h-8 w-52 rounded-lg bg-white/10 mb-3" />
+                <div className="h-4 w-40 rounded-md bg-white/10 mb-6" />
+                <div className="flex justify-center gap-5 mb-5">
+                    {[...Array(4)].map((_, i) => (
+                        <div key={i} className="w-6 h-6 rounded-full bg-white/10" />
+                    ))}
+                </div>
+                <div className="h-8 w-48 rounded-full bg-white/10 mb-6" />
+            </div>
+            <div className="mt-auto flex border-t border-white/10 h-16 md:h-20 lg:h-16">
+                <div className="flex-1 bg-white/5 border-r border-white/5" />
+                <div className="flex-1 bg-white/5" />
+            </div>
+        </div>
+    </div>
+);
 
 const HeroCard = ({ cvUrl: cvUrlProp }) => {
-    const [cvUrl, setCvUrl] = useState(cvUrlProp || '');
-    const [profileData, setProfileData] = useState(null);
-    const [socials, setSocials] = useState([]);
+    const [profileData, setProfileData] = useState(() => readCache(PROFILE_CACHE_KEY));
+    const [socials, setSocials] = useState(() => readCache(SOCIALS_CACHE_KEY) || []);
+    const [cvUrl, setCvUrl] = useState(() => cvUrlProp || readCache(PROFILE_CACHE_KEY)?.cvUrl || '');
+    const [loading, setLoading] = useState(() => !readCache(PROFILE_CACHE_KEY));
     const [copied, setCopied] = useState(false);
     const { showSuccess } = useToast();
 
     useEffect(() => {
-        fetch(`${API}/profile`)
-            .then(r => r.json())
-            .then(d => {
+        Promise.all([
+            fetch(`${API}/profile`).then(r => r.json()).catch(() => null),
+            fetch(`${API}/socials`).then(r => r.json()).catch(() => null),
+        ])
+            .then(([d, s]) => {
                 if (d && d._id) {
                     setProfileData(d);
                     if (!cvUrlProp && d.cvUrl) setCvUrl(d.cvUrl);
+                    try { localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(d)); } catch { /* ignore */ }
+                }
+                if (Array.isArray(s)) {
+                    setSocials(s);
+                    try { localStorage.setItem(SOCIALS_CACHE_KEY, JSON.stringify(s)); } catch { /* ignore */ }
                 }
             })
-            .catch(() => { });
-
-        fetch(`${API}/socials`)
-            .then(r => r.json())
-            .then(d => { if (Array.isArray(d)) setSocials(d); })
-            .catch(() => { });
+            .finally(() => setLoading(false));
     }, [cvUrlProp]);
+
+    if (loading) return <HeroCardSkeleton />;
 
     const heroName = profileData?.name || 'Asif Al Fattha Fahim';
     const heroImage = profileData?.heroImage || DEFAULT_IMAGE;
